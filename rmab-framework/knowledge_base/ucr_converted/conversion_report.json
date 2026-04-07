@@ -1,0 +1,175 @@
+{
+  "converted": [],
+  "failed": [
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/B1/MixSplit/PCR.txt",
+      "reason": "16"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/B1/Dilute/PCRDilute.txt",
+      "reason": "17"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/B2/InVitro_Ex2_2s_3r.txt",
+      "reason": "5"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/B2/InVitro_Ex3_3s_3r.txt",
+      "reason": "5"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/B2/InVitro_Ex4_3s_4r.txt",
+      "reason": "5"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/B2/InVitro_Ex5_4s_4r.txt",
+      "reason": "5"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/B2/InVitro_Ex1_2s_2r.txt",
+      "reason": "5"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/B3/Dilute/ProteinDilute.txt",
+      "reason": "156"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/B3/MixSplit/Protein.txt",
+      "reason": "112"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/B3/MixSplit/ProteinSplit2FT.txt",
+      "reason": "61"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/B4/Dilute/ProteinDilute.txt",
+      "reason": "156"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/B4/Dilute/ProteinSplitDilute_02_Eq.txt",
+      "reason": "72"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/B4/Dilute/ProteinSplitDilute_03_Eq.txt",
+      "reason": "156"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/B4/Dilute/ProteinSplitDilute_10_Eq.txt",
+      "reason": "21492"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/B4/Dilute/ProteinSplitDilute_04_Eq.txt",
+      "reason": "324"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/B4/Dilute/ProteinSplitDilute_05_Eq.txt",
+      "reason": "660"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/B4/Dilute/ProteinSplitDilute_12_Eq.txt",
+      "reason": "86004"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/B4/Dilute/ProteinSplitDilute_06_Eq.txt",
+      "reason": "1332"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/B4/Dilute/ProteinSplitDilute_01_Eq.txt",
+      "reason": "30"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/B4/Dilute/ProteinSplitDilute_07_Eq.txt",
+      "reason": "2676"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/B4/MixSplit/ProteinSplit_03_Eq.txt",
+      "reason": "112"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/B4/MixSplit/ProteinSplit_05_Eq.txt",
+      "reason": "447"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/B4/MixSplit/ProteinSplit_10_Eq.txt",
+      "reason": "14335"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/B4/MixSplit/ProteinSplit_06_Eq.txt",
+      "reason": "895"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/B4/MixSplit/Protein.txt",
+      "reason": "112"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/B4/MixSplit/ProteinSplit_04_Eq.txt",
+      "reason": "223"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/B4/MixSplit/ProteinSplit_12_Eq.txt",
+      "reason": "57343"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/B4/MixSplit/ProteinSplit_02_Eq.txt",
+      "reason": "55"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/B4/MixSplit/ProteinSplit_07_Eq.txt",
+      "reason": "1791"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/B4/MixSplit/ProteinSplit2FT.txt",
+      "reason": "61"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/B4/MixSplit/ProteinSplit_01_Eq.txt",
+      "reason": "27"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/B5/Remia191_1024.txt",
+      "reason": "13"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/B5/Remia641_1024.txt",
+      "reason": "7"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/B5/Remia850_1024.txt",
+      "reason": "10"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/B5/griffith.txt",
+      "reason": "4"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/B5/CoDos5React2_45_23_67_93.txt",
+      "reason": "30"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/B5/Gorma23_256.txt",
+      "reason": "5"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/Testing/Single_Dilute.txt",
+      "reason": "4"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/Testing/Two_Dilutes.txt",
+      "reason": "4"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/Testing/Single_2_Input_Mix.txt",
+      "reason": "4"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/Testing/Single_2_Output_Split.txt",
+      "reason": "3"
+    },
+    {
+      "file": "/mnt/okcomputer/output/MFSimStatic-master/MFSimStatic/Assays/Testing/Single_3_Input_Mix.txt",
+      "reason": "5"
+    }
+  ],
+  "total_converted": 0,
+  "total_failed": 42
+}

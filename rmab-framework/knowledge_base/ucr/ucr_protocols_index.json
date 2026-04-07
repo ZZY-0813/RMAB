@@ -1,0 +1,160 @@
+{
+  "protocols": [
+    {
+      "name": "CoDos5React2_45_23_67_93",
+      "file": "CoDos5React2_45_23_67_93.txt"
+    },
+    {
+      "name": "Gorma23_256",
+      "file": "Gorma23_256.txt"
+    },
+    {
+      "name": "InVitro_Ex1_2s_2r",
+      "file": "InVitro_Ex1_2s_2r.txt"
+    },
+    {
+      "name": "InVitro_Ex2_2s_3r",
+      "file": "InVitro_Ex2_2s_3r.txt"
+    },
+    {
+      "name": "InVitro_Ex3_3s_3r",
+      "file": "InVitro_Ex3_3s_3r.txt"
+    },
+    {
+      "name": "InVitro_Ex4_3s_4r",
+      "file": "InVitro_Ex4_3s_4r.txt"
+    },
+    {
+      "name": "InVitro_Ex5_4s_4r",
+      "file": "InVitro_Ex5_4s_4r.txt"
+    },
+    {
+      "name": "PCR",
+      "file": "PCR.txt"
+    },
+    {
+      "name": "PCRDilute",
+      "file": "PCRDilute.txt"
+    },
+    {
+      "name": "Protein",
+      "file": "Protein.txt"
+    },
+    {
+      "name": "ProteinDilute",
+      "file": "ProteinDilute.txt"
+    },
+    {
+      "name": "ProteinSplit2FT",
+      "file": "ProteinSplit2FT.txt"
+    },
+    {
+      "name": "ProteinSplitDilute_01_Eq",
+      "file": "ProteinSplitDilute_01_Eq.txt"
+    },
+    {
+      "name": "ProteinSplitDilute_02_Eq",
+      "file": "ProteinSplitDilute_02_Eq.txt"
+    },
+    {
+      "name": "ProteinSplitDilute_03_Eq",
+      "file": "ProteinSplitDilute_03_Eq.txt"
+    },
+    {
+      "name": "ProteinSplitDilute_04_Eq",
+      "file": "ProteinSplitDilute_04_Eq.txt"
+    },
+    {
+      "name": "ProteinSplitDilute_05_Eq",
+      "file": "ProteinSplitDilute_05_Eq.txt"
+    },
+    {
+      "name": "ProteinSplitDilute_06_Eq",
+      "file": "ProteinSplitDilute_06_Eq.txt"
+    },
+    {
+      "name": "ProteinSplitDilute_07_Eq",
+      "file": "ProteinSplitDilute_07_Eq.txt"
+    },
+    {
+      "name": "ProteinSplitDilute_10_Eq",
+      "file": "ProteinSplitDilute_10_Eq.txt"
+    },
+    {
+      "name": "ProteinSplitDilute_12_Eq",
+      "file": "ProteinSplitDilute_12_Eq.txt"
+    },
+    {
+      "name": "ProteinSplit_01_Eq",
+      "file": "ProteinSplit_01_Eq.txt"
+    },
+    {
+      "name": "ProteinSplit_02_Eq",
+      "file": "ProteinSplit_02_Eq.txt"
+    },
+    {
+      "name": "ProteinSplit_03_Eq",
+      "file": "ProteinSplit_03_Eq.txt"
+    },
+    {
+      "name": "ProteinSplit_04_Eq",
+      "file": "ProteinSplit_04_Eq.txt"
+    },
+    {
+      "name": "ProteinSplit_05_Eq",
+      "file": "ProteinSplit_05_Eq.txt"
+    },
+    {
+      "name": "ProteinSplit_06_Eq",
+      "file": "ProteinSplit_06_Eq.txt"
+    },
+    {
+      "name": "ProteinSplit_07_Eq",
+      "file": "ProteinSplit_07_Eq.txt"
+    },
+    {
+      "name": "ProteinSplit_10_Eq",
+      "file": "ProteinSplit_10_Eq.txt"
+    },
+    {
+      "name": "ProteinSplit_12_Eq",
+      "file": "ProteinSplit_12_Eq.txt"
+    },
+    {
+      "name": "Remia191_1024",
+      "file": "Remia191_1024.txt"
+    },
+    {
+      "name": "Remia641_1024",
+      "file": "Remia641_1024.txt"
+    },
+    {
+      "name": "Remia850_1024",
+      "file": "Remia850_1024.txt"
+    },
+    {
+      "name": "Single_2_Input_Mix",
+      "file": "Single_2_Input_Mix.txt"
+    },
+    {
+      "name": "Single_2_Output_Split",
+      "file": "Single_2_Output_Split.txt"
+    },
+    {
+      "name": "Single_3_Input_Mix",
+      "file": "Single_3_Input_Mix.txt"
+    },
+    {
+      "name": "Single_Dilute",
+      "file": "Single_Dilute.txt"
+    },
+    {
+      "name": "Two_Dilutes",
+      "file": "Two_Dilutes.txt"
+    },
+    {
+      "name": "griffith",
+      "file": "griffith.txt"
+    }
+  ]
+}
