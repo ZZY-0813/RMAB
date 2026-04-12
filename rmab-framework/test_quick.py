@@ -1,33 +1,35 @@
-#!/usr/bin/env python3
 """
-快速测试
+快速测试工作流
 """
 
 import os
-os.environ['KIMI_API_KEY'] = 'dummy'
-os.environ['KIMI_API_KEY'] = 'dummy'
-
 import sys
-sys.path.insert(0, 'src')
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'src'))
 
-from main_ucr import RMABFramework
+from main_ucr import WorkflowOrchestrator
 
-print("初始化...")
-framework = RMABFramework()
+# 创建工作流编排器
+print("初始化工作流编排器...")
+orchestrator = WorkflowOrchestrator(max_iterations=2)
 
-print(f"数据库文档数: {framework.retrieval_agent.retriever.vector_store.count()}")
+# 测试查询
+query = "pcr"
+print(f"\n测试查询: {query}")
+print("="*60)
 
-print("\n测试检索 'pcr':")
-from agents.base_agent import AgentContext
-from models.ucr_dag import UCRDAG
-
-context = AgentContext(query='pcr')
-context.odg = UCRDAG(name='Test')
-
-context = framework.retrieval_agent.execute(context)
-
-k = context.knowledge
-print(f"total_docs: {k.get('total_docs')}")
-print(f"primitives: {len(k.get('primitives', []))}")
-print(f"examples: {len(k.get('examples', []))}")
-print(f"ucr_protocols: {len(k.get('ucr_protocols', []))}")
+# 执行工作流
+try:
+    result = orchestrator.execute(query, verbose=True)
+    
+    print("\n" + "="*60)
+    print("结果:")
+    print(f"成功: {result['success']}")
+    print(f"迭代次数: {result['iterations']}")
+    
+    if result.get('dag'):
+        print(f"\n生成的DAG:\n{result['dag'][:500]}...")
+    
+except Exception as e:
+    print(f"\n错误: {e}")
+    import traceback
+    traceback.print_exc()

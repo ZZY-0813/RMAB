@@ -1,221 +1,226 @@
 """
-验证优化Agent (UCR DAG版本)
+验证层 (Verification Layer)
 
-验证UCR DAG的正确性
+精简版验证Agent
+只验证生物逻辑，不验证语法（执行层已保证）
 """
 
-from typing import Dict, List, Tuple
-from .base_agent import BaseAgent, AgentContext
+from typing import Dict, List
+from .base_agent import BaseAgent
+try:
+    from ..models.context import AgentContext, Layer, ErrorType
+except ImportError:
+    from models.context import AgentContext, Layer, ErrorType
 from models.ucr_dag import UCRDAG, UCRNodeType
+
 
 class VerificationAgent(BaseAgent):
     """
-    验证优化Agent - UCR DAG版本
+    验证层 Agent - 精简版
     
-    验证UCR DAG的正确性，包括：
-    1. 语法检查
-    2. 结构验证
-    3. 语义检查
+    职责：
+    1. 只验证生物逻辑（试剂兼容、操作顺序、协议完整性）
+    2. 不验证语法（括号、ID等由执行层保证）
+    3. 错误分类，决定是否需要大循环
     """
     
     def __init__(self, llm_model: str = "gpt-4"):
         super().__init__("VerificationAgent", llm_model)
-        
+    
     def execute(self, context: AgentContext) -> AgentContext:
         """
         执行验证
         
-        Args:
-            context: 包含DAG文本的上下文
-            
-        Returns:
-            包含验证结果的更新上下文
+        流程：
+        1. 进入验证层
+        2. 解析DAG（假设语法已正确）
+        3. 验证生物逻辑
+        4. 错误分类，决定路由
+        5. 退出验证层
         """
-        self.log("开始验证UCR DAG...")
+        self.enter_layer(context, Layer.VERIFICATION)
+        self.log("开始验证...")
         
         dag_text = context.biocode
         if not dag_text:
-            self.log("DAG文本为空，跳过验证", "warning")
+            self.log("DAG为空，跳过验证", "warning")
             context.verification_result = {
                 "passed": False,
                 "errors": [{"type": "missing", "message": "No DAG to verify"}],
-                "warnings": [],
+                "error_type": ErrorType.UNDERSTANDING_MISMATCH,
                 "metrics": {}
             }
+            self.exit_layer(context, Layer.VERIFICATION, success=False)
             return context
         
-        errors = []
-        warnings = []
-        metrics = {}
-        
-        # 1. 解析检查
+        # 1. 解析DAG（假设语法已正确）
         try:
             dag = UCRDAG.from_dag_text(dag_text)
-            self.log(f"解析成功: {len(dag.nodes)} 节点, {len(dag.edges)} 边")
+            self.log(f"DAG: {len(dag.nodes)} 节点, {len(dag.edges)} 边")
         except Exception as e:
-            errors.append({"type": "parse", "message": f"Failed to parse DAG: {str(e)}"})
+            # 解析失败说明执行层的语法校验有漏洞
+            # 但这不应该发生，标记为需要大循环
+            self.log(f"解析失败: {e}", "error")
             context.verification_result = {
                 "passed": False,
-                "errors": errors,
-                "warnings": warnings,
+                "errors": [{"type": "parse", "message": str(e)}],
+                "error_type": ErrorType.UNDERSTANDING_MISMATCH,
                 "metrics": {}
             }
-            self.log("解析失败", "error")
+            self.exit_layer(context, Layer.VERIFICATION, success=False)
             return context
         
-        # 2. DAG结构验证
-        valid, struct_errors = dag.validate()
-        if not valid:
-            errors.extend([{"type": "structure", "message": e} for e in struct_errors])
-        else:
-            self.log("结构验证通过 ✓")
+        # 2. 验证生物逻辑
+        errors = self._check_biologic_logic(dag)
         
-        # 3. 语义检查
-        semantic_errors = self._check_semantic(dag)
-        if semantic_errors:
-            errors.extend([{"type": "semantic", "message": e} for e in semantic_errors])
+        # 3. 错误分类
+        if errors:
+            error_type = self._classify_errors(errors)
+            passed = False
+            self.log(f"验证失败: {len(errors)} 个逻辑错误")
         else:
-            self.log("语义检查通过 ✓")
+            error_type = None
+            passed = True
+            self.log("验证通过 ✓")
         
         # 4. 统计信息
         stats = dag.get_statistics()
         metrics = {
             "total_nodes": stats["total_nodes"],
             "total_edges": stats["total_edges"],
-            "node_types": stats["node_types"],
-            "roots": stats["roots"],
-            "leaves": stats["leaves"]
+            "node_types": stats["node_types"]
         }
         
-        # 组装验证结果
-        passed = len(errors) == 0
-        
+        # 组装结果
         context.verification_result = {
             "passed": passed,
             "errors": errors,
-            "warnings": warnings,
-            "metrics": metrics,
-            "suggestions": self._generate_suggestions(errors, warnings)
+            "error_type": error_type,
+            "metrics": metrics
         }
         
-        if passed:
-            self.log("验证全部通过 ✓")
-        else:
-            self.log(f"验证失败: {len(errors)} 个错误, {len(warnings)} 个警告")
-        
+        self.exit_layer(context, Layer.VERIFICATION, success=passed)
         return context
     
-    def _check_semantic(self, dag: UCRDAG) -> List[str]:
+    def _check_biologic_logic(self, dag: UCRDAG) -> List[Dict]:
         """
-        语义检查
+        验证生物逻辑
         
-        Args:
-            dag: UCR DAG
-            
-        Returns:
-            错误列表
+        检查内容：
+        1. 试剂兼容性（简化版）
+        2. 操作顺序合理性
+        3. 协议完整性
         """
         errors = []
         
-        # 检查每个节点的语义
         for node in dag.nodes:
-            # 检查DISPENSE节点应该是根节点
+            # 检查1: DISPENSE不应有前驱（输入节点）
             if node.type == UCRNodeType.DISPENSE:
                 predecessors = dag.get_predecessors(node.id)
                 if predecessors:
-                    errors.append(f"DISPENSE node {node.id} should not have predecessors")
+                    errors.append({
+                        "type": "biologic_invalid",
+                        "message": f"DISPENSE node {node.id} should not have predecessors",
+                        "severity": "error"
+                    })
             
-            # 检查OUTPUT节点应该是叶子节点
+            # 检查2: OUTPUT不应有后继（输出节点）
             if node.type == UCRNodeType.OUTPUT:
                 successors = dag.get_successors(node.id)
                 if successors:
-                    errors.append(f"OUTPUT node {node.id} should not have successors")
+                    errors.append({
+                        "type": "biologic_invalid",
+                        "message": f"OUTPUT node {node.id} should not have successors",
+                        "severity": "error"
+                    })
             
-            # 检查MIX/DILUTE节点应该有2个输入
+            # 检查3: MIX/DILUTE需要足够输入
             if node.type in [UCRNodeType.MIX, UCRNodeType.DILUTE]:
                 predecessors = dag.get_predecessors(node.id)
                 if len(predecessors) < 2:
-                    errors.append(f"{node.type.value} node {node.id} should have at least 2 inputs")
+                    errors.append({
+                        "type": "completeness_issue",
+                        "message": f"{node.type.value} node {node.id} should have at least 2 inputs",
+                        "severity": "error"
+                    })
             
-            # 检查SPLIT节点应该有1个输入和2个输出
+            # 检查4: SPLIT需要1输入2输出
             if node.type == UCRNodeType.SPLIT:
                 predecessors = dag.get_predecessors(node.id)
                 successors = dag.get_successors(node.id)
                 if len(predecessors) != 1:
-                    errors.append(f"SPLIT node {node.id} should have exactly 1 input")
+                    errors.append({
+                        "type": "biologic_invalid",
+                        "message": f"SPLIT node {node.id} should have exactly 1 input",
+                        "severity": "error"
+                    })
                 if len(successors) != 2:
-                    errors.append(f"SPLIT node {node.id} should have exactly 2 outputs")
+                    errors.append({
+                        "type": "biologic_invalid",
+                        "message": f"SPLIT node {node.id} should have exactly 2 outputs",
+                        "severity": "error"
+                    })
         
-        # 检查是否有输入节点
+        # 检查5: 有输入节点
         roots = dag.get_roots()
         if not roots:
-            errors.append("DAG has no input (DISPENSE) nodes")
+            errors.append({
+                "type": "completeness_issue",
+                "message": "DAG has no input (DISPENSE) nodes",
+                "severity": "error"
+            })
         
-        # 检查是否有输出节点
+        # 检查6: 有输出节点
         leaves = dag.get_leaves()
         has_output = any(dag.get_node(l).type == UCRNodeType.OUTPUT for l in leaves)
         if not has_output:
-            errors.append("DAG has no OUTPUT node")
+            errors.append({
+                "type": "completeness_issue",
+                "message": "DAG has no OUTPUT node",
+                "severity": "error"
+            })
         
         return errors
     
-    def _generate_suggestions(self, errors: List[Dict], warnings: List[Dict]) -> List[str]:
+    def _classify_errors(self, errors: List[Dict]) -> ErrorType:
         """
-        生成修正建议
+        错误分类，决定路由
         
-        Args:
-            errors: 错误列表
-            warnings: 警告列表
-            
+        关键区分：
+        - STRUCTURE_ERROR: 拓扑结构错误（LLM可自修复）→ 执行层小循环
+        - UNDERSTANDING_MISMATCH: 理解偏差（需重新理解）→ 规划层大循环
+        
         Returns:
-            建议列表
+            ErrorType: 错误类型，用于路由决策
         """
-        suggestions = []
-        
         for error in errors:
-            error_type = error.get("type")
-            message = error.get("message", "")
+            msg = error.get("message", "").lower()
+            err_type = error.get("type", "").lower()
             
-            if error_type == "parse":
-                suggestions.append("检查DAG格式是否符合规范")
-                suggestions.append("确保每个NODE和EDGE格式正确")
+            # ===== 结构错误：执行层小循环可修复 =====
+            # 节点连接关系错误（拓扑错误）
+            if "should not have" in msg and "predecessors" in msg:
+                # 如 "DISPENSE node should not have predecessors"
+                # 这是结构错误，告诉LLM删除入边即可
+                return ErrorType.STRUCTURE_ERROR
             
-            elif error_type == "structure":
-                if "Cycle" in message:
-                    suggestions.append("检查并移除DAG中的环")
-                elif "Duplicate" in message:
-                    suggestions.append("确保节点ID唯一")
+            if "should not have" in msg and "successors" in msg:
+                # 如 "OUTPUT node should not have successors"
+                return ErrorType.STRUCTURE_ERROR
             
-            elif error_type == "semantic":
-                if "DISPENSE" in message:
-                    suggestions.append("DISPENSE节点应该是输入节点（没有入边）")
-                elif "OUTPUT" in message:
-                    suggestions.append("确保有OUTPUT节点作为最终输出")
-                elif "MIX" in message or "DILUTE" in message:
-                    suggestions.append("MIX/DILUTE节点需要至少2个输入")
-                elif "SPLIT" in message:
-                    suggestions.append("SPLIT节点需要1个输入和2个输出")
+            if "should have" in msg and ("input" in msg or "output" in msg):
+                # 如 "MIX node should have 2 inputs"
+                # 关键修复：输入不足需要添加新节点，这是完整性问题，需要规划层重新理解
+                return ErrorType.COMPLETENESS_ISSUE
+            
+            # ===== 理解错误：需要规划层重新理解 =====
+            # 缺少关键实体（理解遗漏）
+            if "completeness" in err_type or "no input nodes" in msg or "no output node" in msg:
+                # 完全没有输入/输出节点，说明理解有问题
+                return ErrorType.COMPLETENESS_ISSUE
+            
+            if "missing" in err_type:
+                return ErrorType.UNDERSTANDING_MISMATCH
         
-        return suggestions
-    
-    def classify_error(self, error: Dict) -> str:
-        """
-        错误分类
-        
-        Args:
-            error: 错误信息
-            
-        Returns:
-            错误类别
-        """
-        error_type = error.get("type", "unknown")
-        message = error.get("message", "").lower()
-        
-        if error_type == "parse":
-            return "syntax"
-        elif error_type == "structure":
-            return "structure"
-        elif error_type == "semantic":
-            return "semantic"
-        else:
-            return "unknown"
+        # 默认：生物逻辑错误 → 大循环
+        return ErrorType.BIOLOGIC_INVALID

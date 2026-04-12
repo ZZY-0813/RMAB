@@ -5,6 +5,9 @@
 
 from typing import List, Dict, Tuple, Optional
 import numpy as np
+import os
+import pickle
+import json
 from rank_bm25 import BM25Okapi
 
 from .vector_store import VectorStore
@@ -14,36 +17,136 @@ from .embedder import Embedder
 class HybridRetriever:
     """
     混合检索器
-    
+
     结合稠密检索 (向量相似度) 和稀疏检索 (BM25)
     使用倒数排名融合 (RRF) 合并结果
     """
-    
-    def __init__(self, 
+
+    def __init__(self,
                  vector_store: Optional[VectorStore] = None,
-                 embedder: Optional[Embedder] = None):
+                 embedder: Optional[Embedder] = None,
+                 persist_dir: Optional[str] = None):
         """
         初始化混合检索器
-        
+
         Args:
             vector_store: 向量存储实例
             embedder: 嵌入模型实例
+            persist_dir: BM25索引持久化目录
         """
         self.vector_store = vector_store or VectorStore()
         self.embedder = embedder or Embedder()
-        
+
         # BM25相关
         self.bm25: Optional[BM25Okapi] = None
         self.corpus: List[str] = []
         self.doc_ids: List[str] = []
-        
+
+        # 持久化目录
+        if persist_dir is None:
+            persist_dir = os.path.join(self.vector_store.persist_dir, 'bm25_index')
+        self.persist_dir = persist_dir
+        os.makedirs(self.persist_dir, exist_ok=True)
+
         self.logger = self._get_logger()
+
+        # 尝试加载已有的BM25索引
+        self._load_bm25_index()
     
     def _get_logger(self):
         """获取日志记录器"""
         import logging
         return logging.getLogger("RMAB.HybridRetriever")
-    
+
+    def _get_bm25_paths(self):
+        """获取BM25索引文件路径"""
+        return {
+            'bm25': os.path.join(self.persist_dir, 'bm25_index.pkl'),
+            'corpus': os.path.join(self.persist_dir, 'corpus.json'),
+            'doc_ids': os.path.join(self.persist_dir, 'doc_ids.json')
+        }
+
+    def _save_bm25_index(self):
+        """保存BM25索引到磁盘"""
+        if self.bm25 is None:
+            return
+
+        try:
+            paths = self._get_bm25_paths()
+
+            # 保存BM25索引
+            with open(paths['bm25'], 'wb') as f:
+                pickle.dump(self.bm25, f)
+
+            # 保存corpus和doc_ids
+            with open(paths['corpus'], 'w', encoding='utf-8') as f:
+                json.dump(self.corpus, f, ensure_ascii=False)
+
+            with open(paths['doc_ids'], 'w', encoding='utf-8') as f:
+                json.dump(self.doc_ids, f)
+
+            self.logger.info(f"BM25索引已保存到: {self.persist_dir}")
+        except Exception as e:
+            self.logger.error(f"保存BM25索引失败: {e}")
+
+    def _load_bm25_index(self) -> bool:
+        """
+        从磁盘加载BM25索引
+
+        Returns:
+            是否成功加载
+        """
+        paths = self._get_bm25_paths()
+
+        # 检查所有文件是否存在
+        if not all(os.path.exists(p) for p in paths.values()):
+            self.logger.info("未找到已有的BM25索引，需要重新构建")
+            return False
+
+        try:
+            # 加载BM25索引
+            with open(paths['bm25'], 'rb') as f:
+                self.bm25 = pickle.load(f)
+
+            # 加载corpus和doc_ids
+            with open(paths['corpus'], 'r', encoding='utf-8') as f:
+                self.corpus = json.load(f)
+
+            with open(paths['doc_ids'], 'r', encoding='utf-8') as f:
+                self.doc_ids = json.load(f)
+
+            self.logger.info(f"BM25索引已从 {self.persist_dir} 加载，包含 {len(self.corpus)} 个文档")
+            return True
+        except Exception as e:
+            self.logger.error(f"加载BM25索引失败: {e}")
+            return False
+
+    def _clear_bm25_index(self):
+        """清除BM25索引文件"""
+        try:
+            paths = self._get_bm25_paths()
+            for path in paths.values():
+                if os.path.exists(path):
+                    os.remove(path)
+            self.logger.info("BM25索引已清除")
+        except Exception as e:
+            self.logger.error(f"清除BM25索引失败: {e}")
+
+    def check_index_valid(self, expected_count: int) -> bool:
+        """
+        检查当前索引是否有效
+
+        Args:
+            expected_count: 预期的文档数量
+
+        Returns:
+            索引是否有效且匹配
+        """
+        if self.bm25 is None or not self.corpus:
+            return False
+
+        return len(self.corpus) == expected_count and len(self.doc_ids) == expected_count
+
     def build_index(self, documents: List[Dict]):
         """
         构建索引
@@ -77,11 +180,14 @@ class HybridRetriever:
         self.logger.info("Building BM25 index...")
         self.corpus = [doc["content"] for doc in documents]
         self.doc_ids = [doc["id"] for doc in documents]
-        
+
         # 分词
         tokenized_corpus = [self._tokenize(doc) for doc in self.corpus]
         self.bm25 = BM25Okapi(tokenized_corpus)
-        
+
+        # 3. 保存BM25索引到磁盘
+        self._save_bm25_index()
+
         self.logger.info("Index building completed")
     
     def _tokenize(self, text: str) -> List[str]:
@@ -100,29 +206,37 @@ class HybridRetriever:
         tokens = re.findall(r'[\u4e00-\u9fa5]+|[a-zA-Z]+|\d+', text.lower())
         return tokens
     
-    def hybrid_search(self, 
-                      query: str, 
+    def hybrid_search(self,
+                      query: str,
                       top_k: int = 5,
                       dense_weight: float = 0.5,
-                      sparse_weight: float = 0.3) -> List[Dict]:
+                      sparse_weight: float = 0.3,
+                      doc_types: Optional[List[str]] = None) -> List[Dict]:
         """
         混合检索
-        
+
         Args:
             query: 查询文本
             top_k: 返回结果数量
             dense_weight: 稠密检索权重
             sparse_weight: 稀疏检索权重
-            
+            doc_types: 按文档类型过滤（如 ['ucr_protocol', 'example']）
+
         Returns:
             检索结果列表
         """
         self.logger.info(f"Hybrid search for: {query[:50]}...")
-        
+        if doc_types:
+            self.logger.info(f"Filtering by types: {doc_types}")
+
         # 1. 稠密检索
         try:
             query_embedding = self.embedder.encode(query)
-            dense_results = self.vector_store.search(query_embedding, top_k=top_k*2)
+            dense_results = self.vector_store.search(
+                query_embedding,
+                top_k=top_k*2,
+                doc_types=doc_types
+            )
             self.logger.info(f"Dense retrieval: {len(dense_results)} results")
         except Exception as e:
             self.logger.error(f"Dense retrieval error: {e}")

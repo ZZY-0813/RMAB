@@ -3,39 +3,18 @@ Agent基类定义
 """
 
 from abc import ABC, abstractmethod
-from dataclasses import dataclass, field
 from typing import Dict, Any, Optional, List
 import logging
 
-
-@dataclass
-class AgentContext:
-    """
-    Agent上下文
-    用于在多个Agent之间传递信息
-    """
-    query: str
-    odg: Optional[Any] = None
-    knowledge: Optional[Dict] = None
-    biocode: Optional[str] = None
-    verification_result: Optional[Dict] = None
-    iteration: int = 0
-    max_iterations: int = 3
-    errors: List[Dict] = field(default_factory=list)
-    metadata: Dict = field(default_factory=dict)
-    
-    def to_dict(self) -> Dict:
-        """转换为字典"""
-        return {
-            "query": self.query,
-            "iteration": self.iteration,
-            "max_iterations": self.max_iterations,
-            "has_odg": self.odg is not None,
-            "has_knowledge": self.knowledge is not None,
-            "has_biocode": self.biocode is not None,
-            "verification_passed": self.verification_result.get("passed") if self.verification_result else None,
-            "error_count": len(self.errors)
-        }
+# 从新的上下文模块导入
+try:
+    from ..models.context import AgentContext, Layer, ErrorType
+except ImportError:
+    # 绝对导入回退
+    import sys
+    import os
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    from models.context import AgentContext, Layer, ErrorType
 
 
 class BaseAgent(ABC):
@@ -77,7 +56,7 @@ class BaseAgent(ABC):
     def log_error(self, error: Exception, context: str = ""):
         """记录错误"""
         self.logger.error(f"[{self.name}] Error in {context}: {str(error)}")
-        
+    
     def validate_context(self, context: AgentContext, required_fields: List[str]) -> bool:
         """
         验证上下文是否包含必需字段
@@ -100,3 +79,54 @@ class BaseAgent(ABC):
                 self.log_error(ValueError(f"Missing required field: {field}"), "context validation")
                 return False
         return True
+    
+    def get_current_layer(self, context: AgentContext) -> Layer:
+        """
+        获取当前所在的层级
+        方便Agent知道自己属于哪一层
+        """
+        return context.current_layer
+    
+    def enter_layer(self, context: AgentContext, layer: Layer):
+        """
+        辅助方法：进入某一层
+        自动更新上下文状态
+        """
+        context.enter_layer(layer)
+        self.log(f"Enter layer: {layer.value}, attempt: {context.layer_states[layer].attempt_count}")
+    
+    def exit_layer(self, context: AgentContext, layer: Layer, success: bool = True):
+        """
+        辅助方法：退出某一层
+        自动保存输出并更新状态
+        """
+        context.exit_layer(layer, success)
+        status = "success" if success else "failed"
+        self.log(f"Exit layer: {layer.value} with {status}")
+    
+    def handle_error(self, context: AgentContext, error_type: ErrorType, detail: str = "") -> Layer:
+        """
+        辅助方法：处理错误并获取跳转目标层
+        
+        Args:
+            context: 当前上下文
+            error_type: 错误类型
+            detail: 错误详情
+            
+        Returns:
+            应该跳转到的目标层
+        """
+        target_layer = context.handle_error(error_type, detail)
+        self.log(f"Error {error_type.value} in {context.current_layer.value} -> route to {target_layer.value}")
+        return target_layer
+    
+    def can_retry(self, context: AgentContext) -> bool:
+        """
+        辅助方法：检查是否还能在当前层重试
+        """
+        can = context.can_retry_in_layer()
+        current = context.current_layer
+        attempts = context.layer_states[current].attempt_count
+        max_attempts = context.layer_states[current].max_attempts
+        self.log(f"Can retry in {current.value}: {can} ({attempts}/{max_attempts})")
+        return can

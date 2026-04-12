@@ -8,6 +8,8 @@ from typing import List, Dict, Optional, Union
 import chromadb
 from chromadb.config import Settings
 
+from config import config
+
 
 class VectorStore:
     """
@@ -19,21 +21,26 @@ class VectorStore:
     - 持久化管理
     """
     
-    def __init__(self, 
-                 collection_name: str = "biocode_kb", 
-                 persist_dir: str = "./chroma_db"):
+    def __init__(self,
+                 collection_name: str = "biocode_kb",
+                 persist_dir: str = None):
         """
         初始化向量存储
-        
+
         Args:
             collection_name: 集合名称
-            persist_dir: 持久化目录
+            persist_dir: 持久化目录（默认使用配置）
         """
+        # 使用配置的默认路径
+        if persist_dir is None:
+            persist_dir = config.get_chroma_db_path()
+
         self.persist_dir = persist_dir
         self.collection_name = collection_name
-        
+
         # 确保目录存在
         os.makedirs(persist_dir, exist_ok=True)
+        config.ensure_dirs()  # 确保所有配置目录都存在
         
         # 创建客户端（使用 PersistentClient 进行持久化）
         self.client = chromadb.PersistentClient(path=persist_dir)
@@ -105,26 +112,40 @@ class VectorStore:
                 self.logger.error(f"Error adding batch: {e}")
                 raise
     
-    def search(self, 
-               query_embedding: List[float], 
+    def search(self,
+               query_embedding: List[float],
                top_k: int = 5,
-               filter_dict: Optional[Dict] = None) -> List[Dict]:
+               filter_dict: Optional[Dict] = None,
+               doc_types: Optional[List[str]] = None) -> List[Dict]:
         """
         向量相似度搜索
-        
+
         Args:
             query_embedding: 查询向量
             top_k: 返回结果数量
-            filter_dict: 过滤条件
-            
+            filter_dict: 过滤条件（ChromaDB where 子句）
+            doc_types: 按文档类型过滤（如 ['ucr_protocol', 'example']）
+
         Returns:
             搜索结果列表
         """
         try:
+            # 构建过滤条件
+            where_clause = filter_dict
+
+            # 如果指定了文档类型，添加到过滤条件
+            if doc_types:
+                type_filter = {"type": {"$in": doc_types}}
+                if where_clause:
+                    # 合并现有条件
+                    where_clause = {"$and": [where_clause, type_filter]}
+                else:
+                    where_clause = type_filter
+
             results = self.collection.query(
                 query_embeddings=[query_embedding],
                 n_results=top_k,
-                where=filter_dict
+                where=where_clause
             )
             
             documents = []
